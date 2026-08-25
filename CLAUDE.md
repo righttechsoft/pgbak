@@ -158,6 +158,11 @@ docker run -d -p 8000:8000 \
 7. **Health Checks**: Supports separate URLs for start/success/fail events (healthchecks.io compatible)
 8. **Compression**: Uses 7z with LZMA2, optional AES encryption (`-mhe=on`)
 9. **Schema Migration**: Database automatically migrates on startup to handle schema changes
+10. **B2 credentials**: each of `B2_KEY_ID` / `B2_APP_KEY` / `B2_BUCKET` falls back to the env var
+    on its own, and every value is run through `clean_credential()` - stray whitespace or a
+    surrounding pair of quotes from an env-var editor would otherwise be sent to B2 as part of the
+    credential and come back as an opaque `bad_auth_token`. A value missing from both the record
+    and the environment fails the backup with the field name instead of a b2sdk traceback
 
 ## Common Tasks
 

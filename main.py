@@ -99,6 +99,19 @@ def parse_postgres_connection_string(connection_string):
     return result
 
 
+def clean_credential(value):
+    """B2 credentials contain no whitespace or quotes, but the places they get typed add both.
+
+    A trailing newline out of an env-var editor, or a value pasted as "K005..." with the quotes
+    included, is sent to B2 as part of the credential. B2 answers bad_auth_token, which reads
+    like a wrong key rather than a mistyped one, and the same value typed onto the server record
+    then works - which makes it look like the environment fallback itself is broken.
+    """
+    if value is None:
+        return None
+    return value.strip().strip('"').strip("'").strip() or None
+
+
 def upload_to_b2(b2_key_id: str, b2_app_key: str, b2_bucket: str, backup_filename: str):
     info = b2.InMemoryAccountInfo()
     b2_api = b2.B2Api(info)
@@ -257,10 +270,14 @@ def run_backup(db: Database, force=False, server_id=None, format='sql'):
                 if size_dropped(prev_file_size, filesize):
                     raise Exception(f'Archive shrank by more than 10%: was {prev_file_size}, now {filesize} bytes')
 
-                logger.info(f'Uploading {backup_filename} to B2')
-                b2_key_id = row['B2_KEY_ID'] if row['B2_KEY_ID'] else os.environ.get('B2_KEY_ID')
-                b2_app_key = row['B2_APP_KEY'] if row['B2_APP_KEY'] else os.environ.get('B2_APP_KEY')
-                b2_bucket = row['B2_BUCKET'] if row['B2_BUCKET'] else os.environ.get('B2_BUCKET')
+                b2_key_id = clean_credential(row['B2_KEY_ID']) or clean_credential(os.environ.get('B2_KEY_ID'))
+                b2_app_key = clean_credential(row['B2_APP_KEY']) or clean_credential(os.environ.get('B2_APP_KEY'))
+                b2_bucket = clean_credential(row['B2_BUCKET']) or clean_credential(os.environ.get('B2_BUCKET'))
+                missing = [name for name, value in (('B2_KEY_ID', b2_key_id), ('B2_APP_KEY', b2_app_key), ('B2_BUCKET', b2_bucket)) if not value]
+                if missing:
+                    raise Exception(f'B2 credentials missing: {", ".join(missing)} - not on the server record and not in the environment')
+                # the key id is echoed so a bad_auth_token can be told apart from the wrong key
+                logger.info(f'Uploading {backup_filename} to B2 bucket {b2_bucket} as key {b2_key_id[:6]}... ({len(b2_key_id)} chars)')
                 uploaded_file = upload_to_b2(b2_key_id, b2_app_key, b2_bucket, backup_filename)
                 logger.info(f'Success {uploaded_file=}')
 

@@ -59,4 +59,12 @@ if shutil.which('pg_dump') and shutil.which('7z'):
 else:
     print('skipped create_backup check (pg_dump/7z not installed)')
 
+# --- credentials survive the editors they get typed into ---
+assert main.clean_credential('  K005abc' + chr(10)) == 'K005abc'
+assert main.clean_credential('"K005abc"') == 'K005abc'
+assert main.clean_credential("'K005abc'") == 'K005abc'
+assert main.clean_credential('K005abc') == 'K005abc'
+assert main.clean_credential('   ') is None
+assert main.clean_credential(None) is None
+
 print('ok')
