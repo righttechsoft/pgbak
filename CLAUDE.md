@@ -85,9 +85,11 @@ pgbak/
 
 ### Dockerfile
 Multi-stage, built for fast redeploys:
-- **base**: Ubuntu 24.04 + Python 3.13 (deadsnakes PPA), PostgreSQL client 17, 7zip, cron, rsyslog.
+- **base**: `python:3.13-slim-bookworm` + PostgreSQL client 17 (pgdg repo), 7zip, cron, rsyslog.
+  Python comes from the official image, not the deadsnakes PPA - `add-apt-repository` needs
+  api.launchpad.net at build time, which is unreachable on some deploy hosts.
   Both later stages start from this, so the slow apt work is done and cached once.
-- **builder**: adds compilers/headers (`build-essential`, `libpq-dev`, `python3.13-dev`) and builds
+- **builder**: adds compilers/headers (`build-essential`, `zlib1g-dev`) and builds
   the virtualenv from `Pipfile`/`Pipfile.lock` **only**. Editing application code does not
   invalidate this layer, so a code-only redeploy skips dependency installation entirely.
 - **runtime**: copies the finished `/app/.venv` from the builder, then the source. Compilers never
