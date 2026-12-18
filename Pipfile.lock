@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "6c9d49cfc7abe9233a60e327c57754368d3a2a7ae5805c09bcb1fb949257fc8c"
+            "sha256": "df7230d5feb22db2fc716c237fa29aa5cceb04ebd7a76ae0b109c5b7e718696c"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -749,6 +749,10 @@
                 "sha256:b2cf192e38975918d07540bba7d673550cd7d28ca7443410984e22d5ab058fb3"
             ],
             "version": "==0.1.5"
+        },
+        "rt-telemetry": {
+            "git": "git+https://github.com/righttechsoft/telemetry-py.git",
+            "ref": "f97597c8c4bf003c91e7ee44cee8805a2eec4404"
         },
         "starlette": {
             "hashes": [

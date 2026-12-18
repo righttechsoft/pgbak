@@ -113,6 +113,9 @@ Multi-stage, built for fast redeploys:
 | `DB_PATH` | No | SQLite database path (default: backup.sqlite) |
 | `LOG_HOSTNAME` | No | Hostname for Mezmo logging |
 | `BACKUP_TIMEOUT_SEC` | No | Kill a dump that runs longer than this (default: 14400 = 4h) |
+| `TELEMETRY_URL` | No | RightTech telemetry ingest URL; telemetry is disabled unless both URL and token are set |
+| `TELEMETRY_TOKEN` | No | RightTech telemetry token (see `TELEMETRY_URL`) |
+| `TELEMETRY_SPOOL_DIR` | No | Spool for unsent events (default: /var/lib/telemetry); mount a volume to keep them across restarts |
 
 ## Key Workflows
 
@@ -164,6 +167,11 @@ docker run -d -p 8000:8000 \
     surrounding pair of quotes from an env-var editor would otherwise be sent to B2 as part of the
     credential and come back as an opaque `bad_auth_token`. A value missing from both the record
     and the environment fails the backup with the field name instead of a b2sdk traceback
+11. **Telemetry**: `run` calls `rt_telemetry.init()`; each failed backup is sent as `backup failed` with
+    `db_server`, `archive` and `error` fields (the exception message, last 2000 chars). Logging capture
+    is off because pg_dump's whole `-v` stderr is logged at INFO. Passwords in `scheme://user:password@`
+    are replaced with `***` by `scrub_secrets()` before sending. Uncaught exceptions are reported by
+    the library's excepthook, which chains to `handle_exception`
 
 ## Common Tasks
 

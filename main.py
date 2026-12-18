@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 import b2sdk.v2 as b2
 import requests
+import rt_telemetry
 from prompt_toolkit import prompt
 from prompt_toolkit.shortcuts import radiolist_dialog
 from prompt_toolkit.validation import Validator, ValidationError
@@ -98,6 +99,10 @@ def parse_postgres_connection_string(connection_string):
     result['database'] = parsed.path[1:]
 
     return result
+
+
+def scrub_secrets(text, limit=2000):
+    return re.sub(r'(://[^/\s:@]*:)[^/\s]*@', r'\1***@', text)[-limit:]
 
 
 def clean_credential(value):
@@ -250,6 +255,7 @@ def run_backup(db: Database, force=False, server_id=None, format='sql'):
                     continue
 
             backup_filename = None
+            archive_name = ''
             try:
                 # validate before pinging hc_url_start, otherwise a misconfigured server
                 # reports "started" and then never reports anything else
@@ -298,12 +304,13 @@ def run_backup(db: Database, force=False, server_id=None, format='sql'):
                 if row['hc_url_success']:
                     call_hc(row['hc_url_success'])
 
-            except Exception:
+            except Exception as e:
                 exc = traceback.format_exc()
                 db.log_backup_failure(row['id'], exc)
                 logger.error(f'Failed to backup {label}:\n{exc}')
                 if row['hc_url_fail']:
                     call_hc(row['hc_url_fail'], data=str(exc))
+                rt_telemetry.error('backup failed', db_server=label, archive=archive_name, error=scrub_secrets(str(e)))
             finally:
                 # do not keep every server archive around until the whole run ends - /tmp is
                 # often a tmpfs, and that is RAM
@@ -456,4 +463,5 @@ if __name__ == '__main__':
         case 'run':
             # only 'run' needs the lock; editing the config while a backup runs is harmless
             me = SingleInstance('pgbak')
+            rt_telemetry.init(app='pgbak', capture_stdout=False, capture_logging=False)
             run_backup(db, args.force, args.server, args.format)

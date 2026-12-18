@@ -97,4 +97,11 @@ assert main.clean_credential('K005abc') == 'K005abc'
 assert main.clean_credential('   ') is None
 assert main.clean_credential(None) is None
 
+# --- telemetry text must never carry a URI password ---
+assert main.scrub_secrets('could not connect to postgresql://u:s3cret@h:5432/db') == 'could not connect to postgresql://u:***@h:5432/db'
+assert main.scrub_secrets('postgres://u@h/db failed') == 'postgres://u@h/db failed'
+assert main.scrub_secrets('postgresql://u:p@ss@h/db x') == 'postgresql://u:***@h/db x'
+assert main.scrub_secrets('plain failure text') == 'plain failure text'
+assert main.scrub_secrets('x' * 5000) == 'x' * 2000
+
 print('ok')
