@@ -16,6 +16,8 @@ uvicorn = {extras = ["standard"], version = "*"}
 pydantic = "*"
 jinja2 = "*"
 python-multipart = "*"
+certifi = ">=2026.10.18"
+urllib3 = ">=2.8.0"
 
 [dev-packages]
 
