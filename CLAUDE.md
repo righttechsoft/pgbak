@@ -77,6 +77,7 @@ pgbak/
 - **Jinja2 Filters**:
   - `relative_time` - Converts timestamp to "X minutes ago" format
   - `format_timestamp` - Converts timestamp to "DD Mon YY HH:MM (relative time)" format
+  - `split_result` - Splits a stored failure into `(message, traceback)`; the logs page shows the message and folds the traceback
 - **UI Features**:
   - Password visibility toggle (eye button)
   - Favicon support via `/static/` mount

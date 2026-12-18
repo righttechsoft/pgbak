@@ -2,6 +2,7 @@ import argparse
 import logging
 import math
 import os
+import re
 import time
 import sys
 import traceback
@@ -138,7 +139,14 @@ def pg_dump_error_summary(stderr: str, limit: int = 2000) -> str:
     a LOCK TABLE over a few dozen tables is thousands of characters, so a plain tail of
     the log shows only that statement and hides the reason above it.
     """
-    errors = [line[:500] for line in stderr.splitlines() if 'error:' in line.lower()]
+    errors, keep = [], False
+    for line in stderr.splitlines():
+        if re.match(r'pg_dump: (error|detail|hint):', line) or 'error:' in line.lower():
+            keep = True
+        elif line.startswith('pg_dump:'):
+            keep = False
+        if keep:
+            errors.append(line[:500])
     return '\n'.join(errors)[-limit:] if errors else stderr[-limit:]
 
 

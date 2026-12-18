@@ -158,6 +158,14 @@
             word-break: break-word;
         }
         
+        .error-message {
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            color: #b91c1c;
+            margin-bottom: 6px;
+        }
+
         .result-details summary {
             cursor: pointer;
             color: #64748b;
@@ -268,14 +276,15 @@
                                 <div class="error-details">
                                     {% if log.success == '1' %}
                                     <span style="color: #10b981; font-weight: 500;">{{ log.result }}</span>
-                                    {% elif log.result|length > 200 %}
-                                    <details class="result-details">
-                                        {# last line of a traceback is the actual error - the first 200 chars are just "Traceback (most recent call last)" #}
-                                        <summary>{{ ((log.result.strip().splitlines() or ['-'])[-1])[:200] }}</summary>
-                                        <pre>{{ log.result }}</pre>
-                                    </details>
                                     {% else %}
-                                    {{ log.result }}
+                                    {% set parts = log.result | split_result %}
+                                    <div class="error-message">{{ parts[0] }}</div>
+                                    {% if parts[1] %}
+                                    <details class="result-details">
+                                        <summary>Traceback</summary>
+                                        <pre>{{ parts[1] }}</pre>
+                                    </details>
+                                    {% endif %}
                                     {% endif %}
                                 </div>
                             </td>

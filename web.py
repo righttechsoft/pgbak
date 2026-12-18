@@ -120,10 +120,28 @@ def format_timestamp(value: str) -> str:
         return value
 
 
+def split_result(value: str):
+    """Split a stored failure into (message, traceback); the message is what the last exception said."""
+    text = (value or '').strip()
+    header = 'Traceback (most recent call last):'
+    start = text.rfind(header)
+    if start < 0:
+        return text, ''
+    lines = text[start:].splitlines()
+    for i, line in enumerate(lines[1:], 1):
+        if line and not line[0].isspace():
+            message = '\n'.join(lines[i:])
+            if message.startswith('Exception: '):
+                message = message[len('Exception: '):]
+            return message, '\n'.join(lines[:i])
+    return '', text[start:]
+
+
 templates.env.globals.update(encryption_source=encryption_source, b2_source=b2_source)
 templates.env.filters["conn_summary"] = conn_summary
 templates.env.filters["relative_time"] = relative_time
 templates.env.filters["format_timestamp"] = format_timestamp
+templates.env.filters["split_result"] = split_result
 
 
 @app.get("/", response_class=HTMLResponse)

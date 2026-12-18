@@ -36,6 +36,36 @@ assert len(summary) < 600, len(summary)            # ...and the giant query does
 assert 'reading extensions' not in summary
 assert main.pg_dump_error_summary('no errors here') == 'no errors here'  # falls back to the tail
 
+dropped = '\n'.join([
+    'pg_dump: dumping contents of table "public.a"',
+    'pg_dump: error: Dumping the contents of table "x" failed: PQgetResult() failed.',
+    'pg_dump: detail: Error message from server: server closed the connection unexpectedly',
+    '\tThis probably means the server terminated abnormally',
+    '\tbefore or while processing the request.',
+    'pg_dump: detail: Command was: COPY public.x (' + ', '.join(f'c{i}' for i in range(500)) + ') TO stdout;',
+    'pg_dump: finished',
+])
+summary = main.pg_dump_error_summary(dropped)
+assert 'server closed the connection' in summary and 'terminated abnormally' in summary, summary
+assert 'Command was: COPY' in summary and 'dumping contents' not in summary and 'finished' not in summary
+assert len(summary) < 1500, len(summary)
+
+conflict = '\n'.join([
+    'pg_dump: error: Dumping the contents of table "x" failed: PQgetResult() failed.',
+    'pg_dump: detail: Error message from server: ERROR:  canceling statement due to conflict with recovery',
+    'DETAIL:  User query might have needed to see row versions that must be removed.',
+    'pg_dump: detail: Command was: COPY public.x TO stdout;',
+])
+summary = main.pg_dump_error_summary(conflict)
+assert 'conflict with recovery' in summary and 'row versions that must be removed' in summary, summary
+
+tb = 'Traceback (most recent call last):\n  File "main.py", line 1, in run\n    boom()\nException: pg_dump exited with 1:\npg_dump: error: x\npg_dump: detail: why'
+assert web.split_result(tb) == ('pg_dump exited with 1:\npg_dump: error: x\npg_dump: detail: why', 'Traceback (most recent call last):\n  File "main.py", line 1, in run\n    boom()')
+assert web.split_result('Traceback (most recent call last):\n  File "a"\nTimeoutError: slow')[0] == 'TimeoutError: slow'
+assert web.split_result('  plain failure ') == ('plain failure', '')
+chained = 'Traceback (most recent call last):\n  File "a"\nKeyError: 1\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File "b"\nException: final'
+assert web.split_result(chained)[0] == 'final'
+
 # --- connection string parsing ---
 c = main.parse_postgres_connection_string('postgresql://user:pass@db.example.com:5433/mydb')
 assert c['host'] == 'db.example.com' and c['port'] == 5433 and c['database'] == 'mydb', c
